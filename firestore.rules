@@ -1,0 +1,268 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Shared hardened primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidSha256(val) {
+      return val is string && val.size() == 64 && val.matches('^[a-f0-9]{64}$');
+    }
+
+    function isValidSamplePath(val) {
+      return val is string
+        && val.size() <= 200
+        && val.matches('^(/src/assets/images/[a-zA-Z0-9_\\-]+\\.(jpg|png|webp))?$');
+    }
+
+    function isValidInferenceRecord(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'title',
+          'imageHash',
+          'sourceKind',
+          'samplePath',
+          'modelName',
+          'embeddingModel',
+          'topLabel',
+          'topConfidence',
+          'predictions',
+          'embeddingDimensions',
+          'embeddingNorm',
+          'embeddingPreview',
+          'summary',
+          'cacheHit',
+          'latencyMs',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'title',
+          'imageHash',
+          'sourceKind',
+          'samplePath',
+          'modelName',
+          'embeddingModel',
+          'topLabel',
+          'topConfidence',
+          'predictions',
+          'embeddingDimensions',
+          'embeddingNorm',
+          'embeddingPreview',
+          'summary',
+          'cacheHit',
+          'latencyMs',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && data.ownerId.size() <= 128
+        && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 120
+        && isValidSha256(data.imageHash)
+        && data.sourceKind is string
+        && data.sourceKind in ['upload', 'sample']
+        && isValidSamplePath(data.samplePath)
+        && data.modelName is string
+        && data.modelName.size() >= 1
+        && data.modelName.size() <= 64
+        && data.embeddingModel is string
+        && data.embeddingModel.size() >= 1
+        && data.embeddingModel.size() <= 64
+        && data.topLabel is string
+        && data.topLabel.size() >= 1
+        && data.topLabel.size() <= 80
+        && data.topConfidence is number
+        && data.topConfidence >= 0
+        && data.topConfidence <= 1
+        && data.predictions is list
+        && data.predictions.size() >= 1
+        && data.predictions.size() <= 5
+        && data.predictions[0] is map
+        && data.predictions[0].keys().hasAll(['label', 'confidence'])
+        && data.predictions[0].label is string
+        && data.predictions[0].label.size() >= 1
+        && data.predictions[0].label.size() <= 80
+        && data.predictions[0].confidence is number
+        && data.predictions[0].confidence >= 0
+        && data.predictions[0].confidence <= 1
+        && data.embeddingDimensions is number
+        && data.embeddingDimensions >= 1
+        && data.embeddingDimensions <= 8192
+        && data.embeddingNorm is number
+        && data.embeddingNorm >= 0
+        && data.embeddingNorm <= 100
+        && data.embeddingPreview is list
+        && data.embeddingPreview.size() <= 16
+        && (data.embeddingPreview.size() == 0 || data.embeddingPreview[0] is number)
+        && data.summary is string
+        && data.summary.size() <= 400
+        && data.cacheHit is bool
+        && data.latencyMs is number
+        && data.latencyMs >= 0
+        && data.latencyMs <= 120000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidVectorEntry(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'label',
+          'category',
+          'imageHash',
+          'samplePath',
+          'dimensions',
+          'vector',
+          'notes',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'label',
+          'category',
+          'imageHash',
+          'samplePath',
+          'dimensions',
+          'vector',
+          'notes',
+          'createdAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && data.ownerId.size() <= 128
+        && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.label is string
+        && data.label.size() >= 1
+        && data.label.size() <= 100
+        && data.category is string
+        && data.category.size() >= 1
+        && data.category.size() <= 60
+        && isValidSha256(data.imageHash)
+        && isValidSamplePath(data.samplePath)
+        && data.dimensions is number
+        && data.dimensions >= 1
+        && data.dimensions <= 8192
+        && data.vector is list
+        && data.vector.size() >= 1
+        && data.vector.size() <= 128
+        && data.vector[0] is number
+        && data.notes is string
+        && data.notes.size() <= 300
+        && data.createdAt is timestamp;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['ownerId', 'displayName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'displayName', 'createdAt', 'updatedAt'])
+        && data.ownerId is string
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && data.ownerId.size() <= 128
+        && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 100
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId}/inferences/{inferenceId} {
+      allow get: if isValidId(userId) && isValidId(inferenceId) && isOwner(userId);
+      allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidId(inferenceId)
+        && isOwner(userId)
+        && isValidInferenceRecord(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidId(inferenceId)
+        && isOwner(userId)
+        && isValidInferenceRecord(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().imageHash == existing().imageHash
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'summary', 'updatedAt']);
+      allow delete: if isValidId(userId) && isValidId(inferenceId) && isOwner(userId);
+    }
+
+    match /users/{userId}/vectors/{vectorId} {
+      allow get: if isValidId(userId) && isValidId(vectorId) && isOwner(userId);
+      allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidId(vectorId)
+        && isOwner(userId)
+        && isValidVectorEntry(incoming(), userId)
+        && incoming().createdAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidId(vectorId)
+        && isOwner(userId)
+        && isValidVectorEntry(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().imageHash == existing().imageHash
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['label', 'notes']);
+      allow delete: if isValidId(userId) && isValidId(vectorId) && isOwner(userId);
+    }
+
+    match /users/{userId}/profile/{docId} {
+      allow get: if isValidId(userId) && docId == 'info' && isOwner(userId);
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && docId == 'info'
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && docId == 'info'
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt']);
+      allow delete: if isValidId(userId) && docId == 'info' && isOwner(userId);
+    }
+  }
+}

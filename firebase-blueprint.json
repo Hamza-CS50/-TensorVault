@@ -1,0 +1,236 @@
+{
+  "entities": {
+    "InferenceRecord": {
+      "title": "InferenceRecord",
+      "description": "Persisted metadata from a pretrained vision classification and embedding request.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the record owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "description": "Display label for the analyzed image.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "imageHash": {
+          "type": "string",
+          "description": "SHA-256 content digest used as the cache key.",
+          "minLength": 64,
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "sourceKind": {
+          "type": "string",
+          "description": "Whether the image was uploaded or chosen from the built-in samples.",
+          "enum": ["upload", "sample"]
+        },
+        "samplePath": {
+          "type": "string",
+          "description": "Optional local sample asset path.",
+          "maxLength": 200,
+          "pattern": "^(/src/assets/images/[a-zA-Z0-9_\\-]+\\.(jpg|png|webp))?$"
+        },
+        "modelName": {
+          "type": "string",
+          "description": "Identifier of the vision classification model.",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "embeddingModel": {
+          "type": "string",
+          "description": "Identifier of the vector embedding model.",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "topLabel": {
+          "type": "string",
+          "description": "Highest probability predicted label.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "topConfidence": {
+          "type": "number",
+          "description": "Calibrated confidence score between 0 and 1."
+        },
+        "predictions": {
+          "type": "array",
+          "description": "Top-5 classification label predictions."
+        },
+        "embeddingDimensions": {
+          "type": "number",
+          "description": "Full dimensionality of the generated embedding vector."
+        },
+        "embeddingNorm": {
+          "type": "number",
+          "description": "L2 norm of the generated embedding vector."
+        },
+        "embeddingPreview": {
+          "type": "array",
+          "description": "Compact preview of the first 16 embedding dimensions."
+        },
+        "summary": {
+          "type": "string",
+          "description": "Short scene description returned by the classifier.",
+          "maxLength": 400
+        },
+        "cacheHit": {
+          "type": "boolean",
+          "description": "Whether this request was served from the SHA-256 cache."
+        },
+        "latencyMs": {
+          "type": "number",
+          "description": "Total server execution latency in milliseconds."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "imageHash",
+        "sourceKind",
+        "samplePath",
+        "modelName",
+        "embeddingModel",
+        "topLabel",
+        "topConfidence",
+        "predictions",
+        "embeddingDimensions",
+        "embeddingNorm",
+        "embeddingPreview",
+        "summary",
+        "cacheHit",
+        "latencyMs",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "VectorEntry": {
+      "title": "VectorEntry",
+      "description": "Compact normalized embedding stored in the user's vector catalog for similarity search.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the vector owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "label": {
+          "type": "string",
+          "description": "Human-readable name for the indexed image.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "category": {
+          "type": "string",
+          "description": "Primary predicted category.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "imageHash": {
+          "type": "string",
+          "description": "SHA-256 digest of the indexed image.",
+          "minLength": 64,
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "samplePath": {
+          "type": "string",
+          "description": "Optional sample asset URL path.",
+          "maxLength": 200,
+          "pattern": "^(/src/assets/images/[a-zA-Z0-9_\\-]+\\.(jpg|png|webp))?$"
+        },
+        "dimensions": {
+          "type": "number",
+          "description": "Original full embedding vector dimensionality."
+        },
+        "vector": {
+          "type": "array",
+          "description": "Normalized compact 128-dimension projection vector for fast cosine search."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional user description for the vector entry.",
+          "maxLength": 300
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "label",
+        "category",
+        "imageHash",
+        "samplePath",
+        "dimensions",
+        "vector",
+        "notes",
+        "createdAt"
+      ]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user workspace metadata isolated strictly to the account owner.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the account owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name shown inside the workspace.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": ["ownerId", "displayName", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/inferences/{inferenceId}": {
+      "schema": { "$ref": "#/entities/InferenceRecord" },
+      "description": "Private inference classification and embedding records owned by a specific user."
+    },
+    "/users/{userId}/vectors/{vectorId}": {
+      "schema": { "$ref": "#/entities/VectorEntry" },
+      "description": "Private indexed vector entries used for persistent cosine similarity search."
+    },
+    "/users/{userId}/profile/{docId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private owner-isolated profile document."
+    }
+  }
+}

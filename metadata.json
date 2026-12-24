@@ -1,0 +1,6 @@
+{
+  "name": "TensorVault ML Platform",
+  "description": "Full-stack ML inference workbench and complete FastAPI, PostgreSQL (pgvector), and Redis backend architecture for pretrained image classification and vector embeddings.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
